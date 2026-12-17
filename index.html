@@ -1160,8 +1160,8 @@ const EN = {
 	"wipe": "Wipe off the dust",
 	"scrub": "Scrub",
 	"polish": "Polish",
-	"scrub_task": "Rub soap over the dust",
-	"polish_task": "Wipe away the foam",
+	"scrub_task": "Scrub back and forth",
+	"polish_task": "Polish in small circles",
 	"tap_now": "Tap now!",
 	"final_check": "Final check",
 	"hold_test": "Hold to test",
@@ -1359,8 +1359,8 @@ const EN = {
 	"tip_care": "Clean it for {1}. I’ll pay {2} more.",
 	"tip_choice": "Check your take-home pay before you commit.",
 	"tip_wipe": "Rub across the dusty spots. Keep going until it shines.",
-	"tip_scrub": "Scrub the dusty spots. Cover them in foam.",
-	"tip_polish": "Now wipe off the foam. See that shine?",
+	"tip_scrub": "Scrub back and forth. Watch the dirt lift with each stroke!",
+	"tip_polish": "Rub in little circles to lift the foam and bring out the shine.",
 	"tip_confirm": "Pay {1} for cleaning. You’ll keep {2} after my pickup.",
 	"tip_extra": "Extra work",
 	"tip_more_radio": "Tune it for {1} more after costs. Open the workshop.",
@@ -3085,7 +3085,12 @@ const CFG = (pfSdk=>Object.freeze({
 	offlineCapMs:86400000,       // Covers the longest possible order (24h).
 	maskN:42,                    // Cleaning grid side.
 	cleanPasses:int(pfSdk.config.get("clean_passes",2),1,2), // Scrub and buff, or legacy single wipe.
-	brush:real(pfSdk.config.get("brush_radius",0.118),.06,.3), // Fraction of projection.
+	washMs:int(pfSdk.config.get("clean_pass_ms",4500),1000,15000), // Active rubbing per stage.
+	wipeSpeed:real(pfSdk.config.get("clean_motion_speed",0.85),.25,2), // Projection widths per second for full credit.
+	brushStrength:real(pfSdk.config.get("brush_strength",0.52),.25,.78), // Maximum lift on a sweep at 2 widths/s.
+	softening:real(pfSdk.config.get("clean_softening",3.0),0,5), // Extra effect on damp spots late in a pass.
+	wipeGap:150,                 // Maximum ms between two neighbouring brush samples.
+	brush:real(pfSdk.config.get("brush_radius",0.145),.06,.3), // Cloth radius as a fraction of the projection.
 	coverage:real(pfSdk.config.get("clean_coverage",0.87),.45,.98), // Ignore tiny edge details.
 	markAlignment:real(pfSdk.config.get("mark_alignment",0.79),.55,.93), // Viewing angle cosine.
 	drag:9,                      // Movement in virtual pixels to start a drag.
@@ -3397,40 +3402,81 @@ function startWork(s,id,mode='care',at=0){
 	const q=service(s,id,mode);
 	if(s.work||!q||s.cash<q.cost||!Number.isSafeInteger(at)||at<0)return false;
 	const care=mode==='care';
-	s.work={id,mode,stage:care?'wipe':'fix',mask:(care?'0':'1').repeat(CFG.maskN**2),
+	s.work={id,mode,stage:care?'wipe':'fix',mask:care?Array(CFG.maskN**2).fill(0):'1'.repeat(CFG.maskN**2),
 		power:0,step:0,anchor:at,gears:0,tiles:WORKSHOP[id].start?.slice()||[]};
-	if(care)Object.assign(s.work,{pass:0,passes:CFG.cleanPasses});
+	if(care)Object.assign(s.work,{pass:0,passes:CFG.cleanPasses,rubbed:0,washMs:CFG.washMs});
 	return true;
 }
-function passProgress(work,silhouette){
-	let total=0,hit=0;
-	for(let i=0;i<silhouette.length;i++)if(silhouette[i]){total++;if(work.mask[i]==='1')hit++}
-	return total?Math.min(1,hit/(total*CFG.coverage)):0;
+const washAreas=new WeakMap();
+function washArea(surface){
+	if(!washAreas.has(surface))washAreas.set(surface,surface.reduce((n,x)=>n+Number(!!x),0));
+	return washAreas.get(surface);
 }
-function progress(work,silhouette){
-	if(work.stage==='review')return 1;
-	return ((work.pass??0)+passProgress(work,silhouette))/(work.passes??1);
+function washLift(w){
+	return 1+CFG.softening*(w.rubbed/w.washMs)**4;
 }
-function wipe(s,silhouette,points){
-	const w=s.work,N=CFG.maskN,R=CFG.brush*N;
-	if(!w||w.stage!=='wipe'||silhouette.length!==N*N||!points.length)return false;
-	const mask=w.mask.split('');
-	let touched=false;
-	for(const [x,y] of points){
-		const u=x*N-.5,v=y*N-.5;
-		for(let j=Math.max(0,Math.floor(v-R));j<=Math.min(N-1,v+R);j++)
-		for(let i=Math.max(0,Math.floor(u-R));i<=Math.min(N-1,u+R);i++){
-			if((i-u)**2+(j-v)**2>R*R)continue;
-			const index=j*N+i;
-			if(silhouette[index]&&mask[index]==='0')touched=true;
-			mask[index]='1';
-		}
+function passProgress(w,surface){
+	const legacy=typeof w.mask==='string';
+	const total=washArea(surface),lift=legacy?1:washLift(w);
+	let sum=0;
+	for(let i=0;i<surface.length;i++)if(surface[i]){
+		sum+=legacy?(w.mask[i]==='1'?255:0):Math.min(255,w.mask[i]*lift);
 	}
-	if(!touched&&passProgress(w,silhouette)<1)return false;
-	w.mask=mask.join('');
-	if(passProgress(w,silhouette)>=1){
-		if(w.passes===2&&w.pass===0){w.pass=1;w.mask='0'.repeat(N*N)}
-		else{w.stage='review';w.power=1;w.mask='1'.repeat(N*N)}
+	const clean=total?sum/(255*total*CFG.coverage):0;
+	return Math.min(legacy?1:w.rubbed/w.washMs,clean);
+}
+function progress(w,surface){
+	if(w.stage==='review')return 1;
+	return ((w.pass??0)+passProgress(w,surface))/(w.passes??1);
+}
+function primeWash(w,surface){
+	if(w.stage!=='wipe'||typeof w.mask!=='string'||!surface.some(Boolean))return false;
+	const credit=passProgress(w,surface);
+	w.passes??=1;w.pass??=0;
+	w.washMs=CFG.washMs;w.rubbed=credit*w.washMs;
+	w.mask=Array.from(w.mask,c=>c==='1'?255:0);
+	return true;
+}
+function wipe(s,surface,from,to,began,at){
+	const w=s.work,N=CFG.maskN,R=CFG.brush*N;
+	if(w?.stage!=='wipe'||surface.length!==N*N||!Number.isFinite(at-began)||at<=began||!from||!to)return false;
+	const dx=to[0]-from[0],dy=to[1]-from[1],length=Math.hypot(dx,dy);
+	if(!length||!Number.isFinite(length)||length>4)return false;
+	primeWash(w,surface);
+	if(typeof w.mask==='string')return false;
+	const ms=Math.min(at-began,CFG.wipeGap,length*1000/CFG.wipeSpeed);
+	const steps=Math.ceil(length/(CFG.brush*.32));
+	const travel=Math.min(length,ms*.0045);
+	const scale=real(Math.sqrt(washArea(surface)/(.54*N*N)),.66,1);
+	const strength=255*.75*CFG.brushStrength*scale*(.7*travel+.3*ms*.002)/(CFG.brush*steps);
+	let onObject=0;
+	for(let k=0;k<steps;k++){
+		const t=(k+.5)/steps;
+		const x=(from[0]+dx*t)*N-.5,y=(from[1]+dy*t)*N-.5;
+		let contact=false;
+		for(let j=Math.max(0,Math.ceil(y-R));j<=Math.min(N-1,y+R);j++)
+		for(let i=Math.max(0,Math.ceil(x-R));i<=Math.min(N-1,x+R);i++){
+			const weight=1-((x-i)**2+(y-j)**2)/(R*R);
+			if(weight<=0)continue;
+			const index=j*N+i;
+			if(!surface[index])continue;
+			contact=true;
+			w.mask[index]=Math.min(255,w.mask[index]+Math.round(weight*strength));
+		}
+		if(contact)onObject++;
+	}
+	if(!onObject)return false;
+	const prior=w.rubbed;
+	w.rubbed=Math.min(w.washMs,w.rubbed+ms*onObject/steps);
+	const progressNow=passProgress(w,surface);
+	const limit=(progressNow+.12)*w.washMs;
+	w.rubbed=Math.max(prior,Math.min(w.rubbed,limit));
+	if(progressNow>=1){
+		if(w.pass+1<w.passes){
+			w.pass++;w.mask.fill(0);w.rubbed=0;
+		}else{
+			w.stage='review';w.power=1;w.mask.fill(255);
+		}
 	}
 	return true;
 }
@@ -3564,8 +3610,15 @@ function validWork(s){
 	const w=s.work;
 	if(w===null)return true;
 	if(!w||!service(s,w.id,w.mode)||!Number.isSafeInteger(w.anchor)||w.anchor<0||
-		typeof w.mask!=='string'||w.mask.length!==CFG.maskN**2||/[^01]/.test(w.mask)||
+		w.mask?.length!==CFG.maskN**2||
 		!Number.isInteger(w.step)||w.step<0||!Number.isInteger(w.gears)||!Array.isArray(w.tiles))return false;
+	const layers=Array.isArray(w.mask);
+	if(layers){
+		if(w.mode!=='care'||!Number.isInteger(w.washMs)||w.washMs<1000||w.washMs>15000||
+			 !Number.isFinite(w.rubbed)||w.rubbed<0||w.rubbed>w.washMs||
+			 !Number.isInteger(w.pass)||!Number.isInteger(w.passes))return false;
+		for(const v of w.mask)if(!Number.isInteger(v)||v<0||v>255)return false;
+	}else if(typeof w.mask!=='string'||/[^01]/.test(w.mask)||own(w,'washMs')||own(w,'rubbed'))return false;
 	const n=WORKSHOP[w.id].targets.length;
 	if(rig(w.id)==='lamp'){
 		if(w.tiles.length!==4||!w.tiles.every(x=>[0,1,2,3].includes(x)))return false;
@@ -3575,7 +3628,8 @@ function validWork(s){
 			if(![1,2].includes(w.passes)||!Number.isInteger(w.pass)||w.pass<0||w.pass>=w.passes||
 				 w.stage==='review'&&w.pass!==w.passes-1)return false;
 		}
-		return !w.gears&&!w.step&&(w.stage==='wipe'&&w.power===0||w.stage==='review'&&w.power===1&&!w.mask.includes('0'));
+		return !w.gears&&!w.step&&(w.stage==='wipe'&&w.power===0||w.stage==='review'&&w.power===1&&
+			(layers?w.rubbed===w.washMs&&w.mask.every(v=>v===255):!w.mask.includes('0')));
 	}
 	if(rig(w.id)==='watch'){
 		if(w.gears<0||w.gears>7||[1,2,4].filter(i=>w.gears&i).length!==w.step)return false;
@@ -3603,7 +3657,7 @@ function migrate(previous,at){
 		}
 		if(w){
 			if(!['wipe','fix','review'].includes(w.stage)||!startWork(s,w.id,w.stage==='wipe'?'care':'fix',at))return null;
-			if(w.stage==='wipe'){s.work.mask=w.mask;s.work.passes=1}
+			if(w.stage==='wipe'){s.work.mask=w.mask;s.work.passes=1;delete s.work.washMs;delete s.work.rubbed}
 			if(w.stage==='review'){
 				const job=WORKSHOP[w.id];
 				Object.assign(s.work,{stage:'review',power:1,step:job.targets.length,
@@ -4262,7 +4316,10 @@ void main(){
 	if(uShowMask>.5){
 		vec2 st=(gl_FragCoord.xy-uWorkFrame.xy)/uWorkFrame.zw;
 		st.y=1.-st.y;
-		float m=smoothstep(.08,.86,texture2D(uClean,clamp(st,0.,1.)).r);
+		float m=texture2D(uClean,clamp(st,0.,1.)).r;
+		vec3 swirl=texture2D(uNoise,st*vec2(1.63,2.4)).rgb;
+		float grit=clamp(1.42-1.3*grain-.8*swirl.b-.72*fine,-.72,.72);
+		m+=m*(1.-m)*grit;
 		dirt*=uSuds<0.?0.:1.-m;
 		if(uSuds!=0.){
 			vec2 uv=mat2(.954,-.3,.3,.954)*st*18.;
@@ -4272,8 +4329,11 @@ void main(){
 			float edge=1.-smoothstep(.009,.058,abs(length(d)-r));
 			float shine=1.-smoothstep(.01,.06,length(d+vec2(.4,.53)*r));
 			bubble=(edge*.49+shine)*smoothstep(.08,.38,salt.z);
-			vec3 swirl=texture2D(uNoise,st*vec2(1.63,2.4)).rgb;
-			foam=(uSuds<0.?1.-m:m)*(.4+.42*smoothstep(.18,.73,swirl.b)+.12*grain);
+			float film=uSuds<0.?1.-m:m;
+			float ridge=4.*film*(1.-film);
+			foam=film*(.52+.39*smoothstep(.18,.73,swirl.b)+.09*grain);
+			bubble*=1.+ridge*.52;
+			foam+=ridge*.09*smoothstep(.39,.75,swirl.r);
 		}
 	}
 	if(dirt>0.){
@@ -4323,8 +4383,8 @@ void main(){
 	if(type==17.)rgb=mix(rgb,vec3(1.,.702,.249)*(.85+.26*abs(N.z)),.28+uGlow*.5);
 	if(type==8.)rgb=mix(rgb,vec3(1.,.906,.625),car?.44:.97);
 	if(foam>0.){
-		vec3 suds=vec3(.44,.84,.96)*(.75+.19*facing+.17*N.y+.14*grain);
-		rgb=mix(rgb,suds,foam*.81)+vec3(.61,.76,.81)*bubble*foam;
+		vec3 suds=vec3(.51,.89,.98)*(.75+.19*facing+.17*N.y+.14*grain);
+		rgb=mix(rgb,suds,foam*.88)+vec3(.61,.76,.81)*bubble*foam;
 	}
 	if(uTest>0.){
 		vec2 uv=(gl_FragCoord.xy-uWorkFrame.xy)/uWorkFrame.zw;
@@ -4800,7 +4860,13 @@ class Studio{
 	updateMask(w){
 		const tex=this.uniforms.uClean.value;
 		this.uniforms.uSuds.value=w.passes===2?(w.pass?-1:1):0;
-		for(let i=0;i<w.mask.length;i++)tex.image.data[i]=w.mask[i]==='1'?255:0;
+		const data=tex.image.data;
+		if(Array.isArray(w.mask)){
+			const lift=washLift(w),film=.54+.46*w.rubbed/w.washMs;
+			for(let i=0;i<data.length;i++)data[i]=Math.round(Math.min(255,w.mask[i]*lift)*film);
+			const edge=this.washEdge;
+			if(edge)for(let i=0;i<edge.length;i+=2)data[edge[i]]=data[edge[i+1]];
+		}else for(let i=0;i<data.length;i++)data[i]=w.mask[i]==='1'?255:0;
 		tex.needsUpdate=true;this.dirty=true;
 	}
 	aim(){
@@ -5078,19 +5144,29 @@ Object.assign(Studio.prototype,{
 		this.rag.visible=true;this.dirty=true;
 	},
 	silhouette(){
-		const n=CFG.maskN,target=new T.WebGLRenderTarget(n,n),copy=this.camera.clone();
+		const n=CFG.maskN,samples=4,side=n*samples;
+		const target=new T.WebGLRenderTarget(side,side),copy=this.camera.clone();
 		const w=this.workRect,rect=new T.Matrix4().makeScale(this.width/w.w,this.height/w.h,1);
 		rect.elements[12]=(this.width-2*w.x-w.w)/w.w;
 		rect.elements[13]=(2*w.y+w.h-this.height)/w.h;
 		copy.projectionMatrix.premultiply(rect);
-		const renderer=this.renderer,bytes=new Uint8Array(n*n*4),mask=new Uint8Array(n*n);
+		const renderer=this.renderer,bytes=new Uint8Array(side*side*4),mask=new Uint8Array(n*n);
 		const old=this.rag.visible;this.rag.visible=false;this.back.visible=false;
 		const flat=new T.MeshBasicMaterial({side:T.DoubleSide});
 		this.scene.overrideMaterial=flat;renderer.setRenderTarget(target);renderer.setClearColor(0,0);
-		renderer.render(this.scene,copy);renderer.readRenderTargetPixels(target,0,0,n,n,bytes);
+		renderer.render(this.scene,copy);renderer.readRenderTargetPixels(target,0,0,side,side,bytes);
 		this.scene.overrideMaterial=null;
 		this.back.visible=true;this.rag.visible=old;renderer.setRenderTarget(null);target.dispose();flat.dispose();
-		for(let i=0;i<mask.length;i++)mask[i]=+(bytes[(n*(n-1-Math.floor(i/n))+i%n)*4]>0);
+		for(let y=0;y<side;y++)for(let x=0;x<side;x++){
+			if(bytes[((side-1-y)*side+x)*4])mask[Math.floor(y/samples)*n+Math.floor(x/samples)]=1;
+		}
+		this.washEdge=[];
+		for(let i=0;i<mask.length;i++)if(!mask[i]){
+			for(const delta of [-1,1,-n,n,-n-1,-n+1,n-1,n+1]){
+				const j=i+delta;
+				if(mask[j]&&Math.abs(i%n-j%n)<=1){this.washEdge.push(i,j);break}
+			}
+		}
 		this.dirty=true;
 		return mask;
 	},
@@ -6540,7 +6616,11 @@ class GameUI{
 		if(screen==='yard'&&app.s.removed.length===0)st.center+=.007;
 		this.frame.style.setProperty('--notice',this.panel.offsetHeight+4+'px');
 		st.aim();st.dirty=true;
-		if(screen==='work'&&app.s.work.stage==='wipe')app.mask=st.silhouette();
+		if(screen==='work'&&app.s.work.stage==='wipe'){
+			app.mask=st.silhouette();
+			primeWash(app.s.work,app.mask);
+			st.updateMask(app.s.work);
+		}
 	}
 	showModal(reflow=false){
 		const visible=this.app.modal;
@@ -7113,8 +7193,10 @@ class PortGuide{
 	wipeTrail(){
 		const a=this.a,m=a.mask,w=a.s.work,n=CFG.maskN;
 		if(!m)return null;
+		const residue=w.rubbed<w.washMs?36:0,lift=washLift(w);
+		const remaining=i=>m[i]?255-Math.min(255,w.mask[i]*lift)+residue:0;
 		let left=n,right=0,top=n,bottom=0,num=0;
-		for(let i=0;i<m.length;i++)if(m[i]&&w.mask[i]!=='1'){
+		for(let i=0;i<m.length;i++)if(remaining(i)>0){
 			const x=i%n,y=Math.floor(i/n);num++;
 			left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
 		}
@@ -7125,10 +7207,16 @@ class PortGuide{
 			let best=0,ends;
 			for(let y=lo;y<hi;y++){
 				let first=n,last=0,count=0;
-				for(let x=left;x<=right;x++)if(m[y*n+x]&&w.mask[y*n+x]!=='1'){first=Math.min(first,x);last=x;count++}
+				for(let x=left;x<=right;x++){
+					const weight=remaining(y*n+x);
+					if(weight>0){first=Math.min(first,x);last=x;count+=weight}
+				}
 				if(count>best){best=count;ends=[first,last].map(x=>({x:r.x+(x+.5)*r.w/n,y:r.y+(y+.5)*r.h/n}))}
 			}
-			if(ends)points.push(...(row%2?ends.reverse():ends));
+			if(ends){
+				if(ends[1].x-ends[0].x<r.w*.085){ends[0].x-=r.w*.07;ends[1].x+=r.w*.07}
+				points.push(...(row%2?ends.reverse():ends));
+			}
 		}
 		return points;
 	}
@@ -7138,7 +7226,9 @@ class PortGuide{
 			if(!this.sweep)this.sweep=this.wipeTrail();
 			if(!this.sweep)return;
 			const k=p*(this.sweep.length-1),i=Math.floor(k),pt=this.sweep[i],end=this.sweep[i+1]||pt;
-			return {x:mix(pt.x,end.x,k-i),y:mix(pt.y,end.y,k-i)};
+			const rad=a.s.work.pass?r.w*.043*Math.sin(p*Math.PI):0;
+			return {x:mix(pt.x,end.x,k-i)+rad*Math.cos(p*TAU*5),
+				y:mix(pt.y,end.y,k-i)+rad*Math.sin(p*TAU*5)};
 		}
 		if(t.motion==='tool'&&!t.button){
 			const b=a.workshop,now=a.now(),job=a.s.work;
@@ -7327,9 +7417,10 @@ class StorageGame extends PortCareer{
 			const w=this.s.work;if(w.stage==='review'||w.stage==='test')return;
 			const r=this.st.workRect;
 			if(w.stage==='wipe'){
+				const lift=washLift(w);
 				let pick=-1,nearest=Infinity,N=CFG.maskN;
-				for(let i=0;i<this.mask.length;i++)if(this.mask[i]&&w.mask[i]!=='1'){
-					const dist=(i%N-N/2)**2+(Math.floor(i/N)-N/2)**2;
+				for(let i=0;i<this.mask.length;i++)if(this.mask[i]){
+					const dist=(i%N-N/2)**2+(Math.floor(i/N)-N/2)**2+4*Math.min(255,w.mask[i]*lift);
 					if(dist<nearest){nearest=dist;pick=i}
 				}
 				if(pick===-1)return;
@@ -7516,11 +7607,11 @@ class StorageGame extends PortCareer{
 			this.tween('inward',CFG.change+100,k=>{st.depthOverride=mix(last,next,k)},()=>{st.depthOverride=null;st.shadowDirty=true;st.dirty=true});
 		}
 	}
-	stroke(points,p){
+	stroke(from,to,began,at,p){
 		const w=this.s.work,st=this.st;
 		if(!w||w.stage!=='wipe')return;
 		const pass=w.pass;
-		if(!wipe(this.s,this.mask,points))return;
+		if(!wipe(this.s,this.mask,from,to,began,at))return;
 		st.updateMask(w);this.guide.invalidate();this.hintMarker=null;
 		const t=this.time();
 		if(w.pass!==pass){
@@ -7765,6 +7856,7 @@ class StorageGame extends PortCareer{
 		if(now>=this.nextTick||manual)this.syncClock();
 		if((document.hidden||this.lostContext)&&!manual)return;
 		if(this.gesture?.type==='test')this.workshop.runTest(now);
+		if(this.gesture?.type==='wipe'&&this.gesture.pointer==='key')this.keyCloth(t);
 		if(this.modal&&!this.gesture&&!manual&&!this.busy){
 			if(t>=(this.nextUI||0)){this.ui.tick(now);this.nextUI=t+170}
 			if(this.guide.active)this.guide.tick(t);
@@ -7882,11 +7974,10 @@ function controls(app){
 		const work=app.s.work;
 		if(!work||work.stage!==g.type||app.busy)return;
 		if(g.type==='wipe'){
-			const r=st.workRect,points=[];
-			const dx=p.x-g.x,dy=p.y-g.y;
-			const count=1+Math.floor(Math.hypot(dx,dy)/(r.w*CFG.brush*.33));
-			for(let i=1;i<=count;i++)points.push([(g.x+dx*i/count-r.x)/r.w,(g.y+dy*i/count-r.y)/r.w]);
-			app.stroke(points,p);
+			const r=st.workRect,at=app.time();
+			const local=q=>[(q.x-r.x)/r.w,(q.y-r.y)/r.h];
+			if(!first)app.stroke(local(g),local(p),g.rubAt,at,p);
+			g.rubAt=at;
 			if(work.stage==='wipe')st.useRag(p.x,p.y,Math.sin((p.x+p.y)*.035));
 		}else if(g.type==='fix'&&!first)app.workshop.move(g,p);
 	};
@@ -7948,6 +8039,27 @@ function controls(app){
 		}
 		if(g.type==='wipe'||g.type==='fix')workOn(g,p,false);
 		g.x=p.x;g.y=p.y;
+	};
+	app.beginCloth=()=>{
+		const points=app.guide.wipeTrail();
+		if(!points?.length)return;
+		const g={type:'wipe',pointer:'key',...points[0],points,index:1,segmentAt:app.time()};
+		app.gesture=g;app.touch();workOn(g,g,true);
+	};
+	app.keyCloth=t=>{
+		const g=app.gesture;
+		if(app.s.work?.stage!=='wipe'){cancelGesture();return}
+		if(g.index>=g.points.length){
+			g.points=[{x:g.x,y:g.y},...(app.guide.wipeTrail()||[])];
+			g.index=1;g.segmentAt=t;
+			if(g.points.length<2){cancelGesture();return}
+		}
+		const a=g.points[g.index-1],b=g.points[g.index];
+		const duration=Math.max(24,Math.hypot(b.x-a.x,b.y-a.y)*420/st.workRect.w);
+		const f=clamp((t-g.segmentAt)/duration);
+		const p={x:mix(a.x,b.x,f),y:mix(a.y,b.y,f)};
+		workOn(g,p,false);g.x=p.x;g.y=p.y;
+		if(f>=1){g.index++;g.segmentAt=t}
 	};
 	canvas.addEventListener('pointermove',e=>{
 		const g=app.gesture;if(!g||g.pointer!==e.pointerId)return;
@@ -8035,6 +8147,9 @@ function controls(app){
 	});
 	document.addEventListener('keyup',e=>{
 		if(locked())return;
+		if(app.gesture?.type==='wipe'&&app.gesture.pointer==='key'&&['Space','Enter','Digit1','Digit2','Digit3','Digit4'].includes(e.code)){
+			e.preventDefault();cancelGesture();return;
+		}
 		if(app.gesture?.type==='test'&&app.gesture.pointer==='key'&&['Space','Enter','Digit1','Digit2','Digit3','Digit4'].includes(e.code)){
 			e.preventDefault();app.workshop.runTest(app.now(),true);return;
 		}
@@ -8068,14 +8183,7 @@ Object.assign(StorageGame.prototype,{
 			if(s.work.stage==='review')this.action(index===1?'accept':'reject');
 			else if(s.work.stage==='fix')this.workshop.keyboard('Digit'+index);
 			else if(s.work.stage==='test')this.workshop.startTest('key');
-			else{
-				const r=st.workRect;
-				const i=this.mask.findIndex((v,i)=>v&&s.work.mask[i]==='0');
-				if(i>=0){
-					const u=(i%CFG.maskN+.5)/CFG.maskN,v=(Math.floor(i/CFG.maskN)+.5)/CFG.maskN;
-					this.stroke([[u,v]],{x:r.x+u*r.w,y:r.y+v*r.h});
-				}
-			}
+			else if(s.work.stage==='wipe')this.beginCloth();
 		}else{
 			const names=this.choices();
 			if(names.length)this.perform(names[Math.min(index-1,names.length-1)]);
@@ -8167,10 +8275,10 @@ Object.assign(StorageGame.prototype,{
 				startWork(s,id,care?'care':'fix',now);
 				if(screen==='risk')s.items[id].faults=Number(step)===2?2:1;
 				if(screen==='washed'||screen==='polish'||screen==='buff'){
-					const ps=[];for(let i=0;i<=16;i++)for(let j=0;j<=16;j++)ps.push([i/16,j/16]);
-					const mask=new Uint8Array(CFG.maskN**2).fill(1);
-					const passes=screen==='buff'?1:s.work.passes;
-					for(let i=0;i<passes;i++)wipe(s,mask,ps);
+					const w=s.work;w.pass=w.passes-1;
+					if(screen!=='buff'){
+						w.rubbed=w.washMs;w.mask.fill(255);w.stage='review';w.power=1;
+					}
 					if(screen==='washed')finishWork(s,true);
 				}else if(!care){
 					const w=s.work,n=WORKSHOP[id].targets.length;
