@@ -3422,16 +3422,19 @@ function passProgress(w,surface){
 	for(let i=0;i<surface.length;i++)if(surface[i]){
 		sum+=legacy?(w.mask[i]==='1'?255:0):Math.min(255,w.mask[i]*lift);
 	}
-	const clean=total?sum/(255*total*CFG.coverage):0;
+	let clean=total?sum/(255*total*CFG.coverage):0;
+	if(w.legacyCredit&&clean<1)clean+=(1-clean)*w.legacyCredit;
 	return Math.min(legacy?1:w.rubbed/w.washMs,clean);
 }
 function progress(w,surface){
 	if(w.stage==='review')return 1;
 	return ((w.pass??0)+passProgress(w,surface))/(w.passes??1);
 }
-function primeWash(w,surface){
+function primeWash(w,surface,original){
 	if(w.stage!=='wipe'||typeof w.mask!=='string'||!surface.some(Boolean))return false;
-	const credit=passProgress(w,surface);
+	const covered=passProgress(w,surface);
+	const credit=original?.some(Boolean)?passProgress(w,original):covered;
+	if(credit>covered)w.legacyCredit=(credit-covered)/(1-covered);
 	w.passes??=1;w.pass??=0;
 	w.washMs=CFG.washMs;w.rubbed=credit*w.washMs;
 	w.mask=Array.from(w.mask,c=>c==='1'?255:0);
@@ -3472,6 +3475,7 @@ function wipe(s,surface,from,to,began,at){
 	const limit=(progressNow+.12)*w.washMs;
 	w.rubbed=Math.max(prior,Math.min(w.rubbed,limit));
 	if(progressNow>=1){
+		delete w.legacyCredit;
 		if(w.pass+1<w.passes){
 			w.pass++;w.mask.fill(0);w.rubbed=0;
 		}else{
@@ -3613,6 +3617,8 @@ function validWork(s){
 		w.mask?.length!==CFG.maskN**2||
 		!Number.isInteger(w.step)||w.step<0||!Number.isInteger(w.gears)||!Array.isArray(w.tiles))return false;
 	const layers=Array.isArray(w.mask);
+	if(own(w,'legacyCredit')&&(!layers||w.stage!=='wipe'||!Number.isFinite(w.legacyCredit)||
+		 w.legacyCredit<0||w.legacyCredit>1))return false;
 	if(layers){
 		if(w.mode!=='care'||!Number.isInteger(w.washMs)||w.washMs<1000||w.washMs>15000||
 			 !Number.isFinite(w.rubbed)||w.rubbed<0||w.rubbed>w.washMs||
@@ -5143,8 +5149,8 @@ Object.assign(Studio.prototype,{
 		this.rag.scale.setScalar(size*.88);this.rag.rotation.set(.16,-.25,angle*.32);
 		this.rag.visible=true;this.dirty=true;
 	},
-	silhouette(){
-		const n=CFG.maskN,samples=4,side=n*samples;
+	silhouette(samples=4){
+		const n=CFG.maskN,side=n*samples;
 		const target=new T.WebGLRenderTarget(side,side),copy=this.camera.clone();
 		const w=this.workRect,rect=new T.Matrix4().makeScale(this.width/w.w,this.height/w.h,1);
 		rect.elements[12]=(this.width-2*w.x-w.w)/w.w;
@@ -6617,8 +6623,10 @@ class GameUI{
 		this.frame.style.setProperty('--notice',this.panel.offsetHeight+4+'px');
 		st.aim();st.dirty=true;
 		if(screen==='work'&&app.s.work.stage==='wipe'){
+			const {mask}=app.s.work;
+			const original=typeof mask==='string'&&mask.includes('1')?st.silhouette(1):null;
 			app.mask=st.silhouette();
-			primeWash(app.s.work,app.mask);
+			primeWash(app.s.work,app.mask,original);
 			st.updateMask(app.s.work);
 		}
 	}
