@@ -161,6 +161,17 @@ h2{font-size:clamp(21px,calc(var(--cw) * 6.83),33px)}
 .track{position:relative;height:9px;border-radius:10px;background:#f3f5ff27;overflow:hidden}
 .track>i{display:block;width:100%;height:100%;background:linear-gradient(90deg,#e99229,#ffdb5c);
  transform-origin:left;border-radius:10px}
+.washSteps{display:flex;align-items:center;gap:calc(var(--cw)*1.6);color:#aac2cd;
+ font:900 clamp(13px,calc(var(--cw)*4),18px)/1.16 NS}
+.washSteps span{display:flex;align-items:center;gap:.32em;padding:.35em .62em;border-radius:12px;border:1px solid transparent}
+.washSteps .current{color:#bcf4ff;background:#134b5f;border-color:#65ddff}
+.washSteps .complete{color:var(--mint)}
+.washSteps.buffing .current{color:#fff3bb;background:#523c1c;border-color:#f6bf55}
+.washSteps b{margin-left:auto;color:var(--cream);font:700 clamp(20px,calc(var(--cw)*5.45),27px)/1 OS}
+.washSteps+.track{height:11px}
+.washSteps+.track>i{background:linear-gradient(90deg,#25c5f8,#9afbeb)}
+.washSteps.buffing+.track>i{background:linear-gradient(90deg,#30cecf,#fff280)}
+.washSteps+.track:after{content:"";position:absolute;inset:0 auto 0 calc(50% - 1.5px);width:3px;background:#0e2230}
 .row .btn{min-height:45px;padding:10px 14px;font-size:calc(var(--cw) * 3.65)}
 .btn.full{width:100%}
 .lockRow{min-height:42px;display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:calc(var(--cw) * 3.61)}
@@ -399,7 +410,10 @@ h2{font-size:clamp(21px,calc(var(--cw) * 6.83),33px)}
 .workFoot{justify-content:center;position:relative;min-height:44px}
 .safety{gap:5px;font-size:clamp(12px,calc(var(--cw) * 3.54),17px);font-weight:900;line-height:1.17}
 .workFoot .hint{width:44px;min-height:42px;border-radius:16px;font-size:18px;color:var(--gold);padding:4px;position:absolute;right:0}
-.wind{touch-action:none}
+.wind,.testRun{touch-action:none}
+.checkRow>span:first-child{display:flex;align-items:center;gap:7px}
+.checkRow .i,.checkRow #percent{color:var(--mint)}
+.checkRow+.track>i{background:linear-gradient(90deg,#2cb7d8,#82ffd4)}
 .taskDots{margin-top:calc(var(--ch) * .56);justify-content:center;width:60%}
 .taskDots i{height:7px;max-width:calc(var(--cw) * 19)}
 #task{font-size:min(calc(var(--cw) * 6.56),calc(var(--ch) * 4.23))}
@@ -663,7 +677,10 @@ h2{font-size:clamp(21px,calc(var(--cw) * 6.83),33px)}
 .payback b{font:700 clamp(16px,calc(var(--cw)*4.7),22px)/1 OS}
 .payback>.i:last-child{opacity:.7}
 .coaching[data-screen=item] .assessment:empty{display:none}
-.coaching[data-screen=work] #panel.working .stepTitle,.coaching[data-screen=work] .stepTitle:first-of-type:not(.negative){display:none}
+.coaching[data-screen=work] #panel.working .stepTitle,.coaching[data-screen=work] .washTask,.coaching[data-screen=work] .stepTitle:first-of-type:not(.negative){display:none}
+.coaching[data-screen=work] #coach b{min-height:2.34em}
+#coach .toolCount{margin-left:auto;background:#134e50;color:var(--mint);border-radius:8px;
+ padding:3px 7px;font:1000 11px/1.1 NS;letter-spacing:0;text-transform:none;white-space:nowrap}
 #frame.coaching #panel{gap:clamp(8px,calc(var(--ch)*1.24),14px)}
 #frame.coaching[data-screen=auction] #panel{gap:clamp(10px,calc(var(--ch)*1.58),16px)}
 #frame.compact #coach,.sheet #coach{min-height:48px;gap:7px;padding:6px 6px 6px 9px;border-radius:16px}
@@ -698,10 +715,11 @@ h2{font-size:clamp(21px,calc(var(--cw) * 6.83),33px)}
 .sheet.sandbox .tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:5px}
 .sheet.sandbox .tabs button{padding:0;min-width:0;background:#133142;color:var(--cream)}
 .sheet.sandbox .tabs .on{background:var(--gold);color:var(--ink)}
-.devLot{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.devLot{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.devLot b{flex:1;min-width:76px}
 .devLot b{color:var(--gold);font:700 clamp(17px,calc(var(--cw)*5),22px)/1.2 OS}
 .devLot button{border:1px solid var(--mint);color:var(--mint);border-radius:11px;
- padding:8px 11px;min-height:40px;font-size:13px;white-space:nowrap}
+ padding:8px 7px;min-height:40px;font-size:12px;white-space:nowrap}
 .sheet.sandbox .sandboxGrid{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;gap:7px}
 .sandboxGrid button:nth-child(-n+2){border-color:#59caa9;background:#184850;color:#cefff5}
 .sandboxGrid button img{object-fit:contain;max-height:48px}
@@ -1140,6 +1158,16 @@ const EN = {
 	"undo": "Undo",
 	"pay": "Pay {1}",
 	"wipe": "Wipe off the dust",
+	"scrub": "Scrub",
+	"polish": "Polish",
+	"scrub_task": "Rub soap over the dust",
+	"polish_task": "Wipe away the foam",
+	"tap_now": "Tap now!",
+	"final_check": "Final check",
+	"hold_test": "Hold to test",
+	"testing": "Testing…",
+	"tip_test_radio": "Hold to test the radio. Let’s hear it play!",
+	"tip_test": "Hold until the bar fills. Check your work before you pay.",
 	"safe": "No risk",
 	"seal_it": "Seal",
 	"hit": "Stop",
@@ -1246,6 +1274,7 @@ const EN = {
 	"resume": "Resume",
 	"reset": "Reset progress",
 	"training": "Try a practice auction",
+	"train_work": "Practice a repair",
 	"reset_title": "Start over?",
 	"reset_body": "This clears all deals, cash, keepsakes and progress on this device.",
 	"reset_confirm": "Reset",
@@ -1302,7 +1331,7 @@ const EN = {
 	"container": "Container",
 	"help_bid": "Tap a find to check its value. A jump bid can scare the competition off.",
 	"help_search": "Pull out the cargo. Turn rare finds over to check for a mark.",
-	"help_work": "Cleaning is safe. Your first repair miss is free. The next risks breaking the item ({1}%).",
+	"help_work": "You can clean first and put the fee toward repairs. The first miss is safe. The next risks breaking the item ({1}%).",
 	"help_sell": "Joy takes everything. Leo pays more for {1} finds per {2}. Cancel before payment to free a slot.",
 	"help_finish": "Sell every find. Wait for pickup or deliver the last orders yourself.",
 	"got_it": "Got it",
@@ -1326,12 +1355,35 @@ const EN = {
 	"tip_seal": "It’s yours! Pull down on the red seal.",
 	"tip_pull_radio": "Pull out the radio. I’ll buy it from you.",
 	"tip_pull_any": "Pull a find toward you to take a closer look.",
-	"tip_upgrade": "Dusty, but it works. Open the workshop.",
+	"tip_upgrade": "Let’s get this radio playing. Open the workshop.",
 	"tip_care": "Clean it for {1}. I’ll pay {2} more.",
 	"tip_choice": "Check your take-home pay before you commit.",
 	"tip_wipe": "Rub across the dusty spots. Keep going until it shines.",
+	"tip_scrub": "Scrub the dusty spots. Cover them in foam.",
+	"tip_polish": "Now wipe off the foam. See that shine?",
 	"tip_confirm": "Pay {1} for cleaning. You’ll keep {2} after my pickup.",
-	"tip_fix": "Like the result? Pay once to keep the upgrade.",
+	"tip_extra": "Extra work",
+	"tip_more_radio": "Tune it for {1} more after costs. Open the workshop.",
+	"tip_more": "One more job could earn you an extra {1} after costs.",
+	"tip_try_repair": "Try a repair. You can earn {1} more after costs.",
+	"tip_credit": "Your {1} cleaning fee counts. Pay just {2} if you keep the repair.",
+	"tip_direct_fix": "You can skip cleaning. Only pay {1} if you keep the repair.",
+	"tip_fix": "Pay {1}. You’ll keep {2} from my offer after all costs.",
+	"tip_work_win": "It works! I’ll pay {1}. Let’s make a sale.",
+	"tip_work_broken": "I still buy spare parts. Check my offer.",
+	"tip_tool_count": "{1} of {2}",
+	"tip_radio_next": "Got it! Wait for green again. The target moved.",
+	"tip_radio_last": "One last hit. Tap as the needle crosses green.",
+	"tip_radio_retry": "Wait for “Tap now!” You can let the needle pass.",
+	"tip_wind_next": "Hold again. Let go as soon as the bar turns green.",
+	"tip_camera_next": "Line up the new mark. Let go when it turns green.",
+	"tip_wheel_next": "Tighten bolt {1} next. Follow the numbers.",
+	"tip_phone_next": "Tap {1} next. The gold digit moves as you dial.",
+	"tip_tune_next": "Keep the tune going. Tap the next note.",
+	"tip_lamp_next": "Good contact! Turn the next corner to carry the current.",
+	"tip_gear_next": "That fits! Match the next gear to its socket.",
+	"tip_gram_next": "Start at the needle again. Stop in the new green zone.",
+	"tip_board_next": "Now trace the other crack, starting at the gold drop.",
 	"tip_reject": "Undo this job. You’ll keep more by selling as is.",
 	"tip_take": "Time to cash in. Compare the two offers.",
 	"tip_joy": "Pick me for a quick {1}. Leo pays more but takes longer.",
@@ -1358,7 +1410,7 @@ const EN = {
 	"tip_guitar": "Listen, then tap the colored notes in order.",
 	"tip_lamp": "Tap corners to turn them. Connect both ends, then test.",
 	"tip_lamp_go": "The circuit lights up. Tap Test.",
-	"tip_radio": "Tap when the needle reaches the green band.",
+	"tip_radio": "Watch the white needle. Tap when it reaches green.",
 	"tip_storm": "Hold the button. Release it in the green band.",
 	"tip_gram": "Drag the needle along the arc to the green mark.",
 	"tip_board": "Trace the crack from the gold drop to the far end.",
@@ -3024,13 +3076,15 @@ const CFG = (pfSdk=>Object.freeze({
 	nextBeat:360,                // Time to lock a workshop input.
 	nextNote:110,                // Debounce melody keys.
 	lensHit:34,                  // Hallmark target radius in CSS pixels.
-	sweepMs:int(pfSdk.config.get("tuner_sweep_ms",1940),900,6000), // One pass of the dial.
-	windMs:int(pfSdk.config.get("wind_full_ms",2070),1200,6000), // Full spring tension.
+	sweepMs:int(pfSdk.config.get("tuner_sweep_ms",2550),900,6000), // One pass of the dial.
+	windMs:int(pfSdk.config.get("wind_full_ms",2750),1200,6000), // Full spring tension.
 	holdMin:165,                 // Ignore accidental taps on a hold target.
-	noteMs:int(pfSdk.config.get("melody_note_ms",528),300,1200), // Memory challenge note duration.
+	noteMs:int(pfSdk.config.get("melody_note_ms",650),300,1200), // Memory challenge note duration.
+	testMs:int(pfSdk.config.get("repair_test_ms",1500),500,4000), // Active time to test a repair before paying.
 	valueMs:2550,                // Appraisal animation.
 	offlineCapMs:86400000,       // Covers the longest possible order (24h).
 	maskN:42,                    // Cleaning grid side.
+	cleanPasses:int(pfSdk.config.get("clean_passes",2),1,2), // Scrub and buff, or legacy single wipe.
 	brush:real(pfSdk.config.get("brush_radius",0.118),.06,.3), // Fraction of projection.
 	coverage:real(pfSdk.config.get("clean_coverage",0.87),.45,.98), // Ignore tiny edge details.
 	markAlignment:real(pfSdk.config.get("mark_alignment",0.79),.55,.93), // Viewing angle cosine.
@@ -3345,25 +3399,39 @@ function startWork(s,id,mode='care',at=0){
 	const care=mode==='care';
 	s.work={id,mode,stage:care?'wipe':'fix',mask:(care?'0':'1').repeat(CFG.maskN**2),
 		power:0,step:0,anchor:at,gears:0,tiles:WORKSHOP[id].start?.slice()||[]};
+	if(care)Object.assign(s.work,{pass:0,passes:CFG.cleanPasses});
 	return true;
 }
-function progress(work,silhouette){
+function passProgress(work,silhouette){
 	let total=0,hit=0;
 	for(let i=0;i<silhouette.length;i++)if(silhouette[i]){total++;if(work.mask[i]==='1')hit++}
 	return total?Math.min(1,hit/(total*CFG.coverage)):0;
+}
+function progress(work,silhouette){
+	if(work.stage==='review')return 1;
+	return ((work.pass??0)+passProgress(work,silhouette))/(work.passes??1);
 }
 function wipe(s,silhouette,points){
 	const w=s.work,N=CFG.maskN,R=CFG.brush*N;
 	if(!w||w.stage!=='wipe'||silhouette.length!==N*N||!points.length)return false;
 	const mask=w.mask.split('');
+	let touched=false;
 	for(const [x,y] of points){
 		const u=x*N-.5,v=y*N-.5;
 		for(let j=Math.max(0,Math.floor(v-R));j<=Math.min(N-1,v+R);j++)
-		for(let i=Math.max(0,Math.floor(u-R));i<=Math.min(N-1,u+R);i++)
-			if((i-u)**2+(j-v)**2<=R*R)mask[j*N+i]='1';
+		for(let i=Math.max(0,Math.floor(u-R));i<=Math.min(N-1,u+R);i++){
+			if((i-u)**2+(j-v)**2>R*R)continue;
+			const index=j*N+i;
+			if(silhouette[index]&&mask[index]==='0')touched=true;
+			mask[index]='1';
+		}
 	}
+	if(!touched&&passProgress(w,silhouette)<1)return false;
 	w.mask=mask.join('');
-	if(progress(w,silhouette)>=1){w.stage='review';w.power=1;w.mask='1'.repeat(N*N)}
+	if(passProgress(w,silhouette)>=1){
+		if(w.passes===2&&w.pass===0){w.pass=1;w.mask='0'.repeat(N*N)}
+		else{w.stage='review';w.power=1;w.mask='1'.repeat(N*N)}
+	}
 	return true;
 }
 function risk(s,id){return CFG.breakChance[s.items[id].faults]??1}
@@ -3458,8 +3526,17 @@ function repair(s,input,at){
 	}
 	w.step=rig(id)==='lamp'?job.targets.length:step+1;
 	w.power=w.step/job.targets.length;w.anchor=at+(rig(id)==='guitar'?CFG.nextNote:CFG.nextBeat);
-	if(w.power===1)w.stage='review';
+	if(w.power===1)Object.assign(w,{stage:'test',tested:0,duration:CFG.testMs,anchor:at});
 	return {kind:'hit',step:w.step};
+}
+function testWork(s,began,at){
+	const w=s.work;
+	if(w?.stage!=='test'||!Number.isSafeInteger(began)||!Number.isSafeInteger(at)||began<w.anchor||at<=began)return false;
+	w.tested+=Math.min(w.duration-w.tested,at-began);w.anchor=at;
+	if(w.tested===w.duration){
+		w.stage='review';delete w.tested;delete w.duration;
+	}
+	return true;
 }
 function finishWork(s,accept){
 	const w=s.work;if(!w||!available(s,w.id))return false;
@@ -3494,12 +3571,19 @@ function validWork(s){
 		if(w.tiles.length!==4||!w.tiles.every(x=>[0,1,2,3].includes(x)))return false;
 	}else if(w.tiles.length)return false;
 	if(w.mode==='care'){
+		if(own(w,'pass')||own(w,'passes')){
+			if(![1,2].includes(w.passes)||!Number.isInteger(w.pass)||w.pass<0||w.pass>=w.passes||
+				 w.stage==='review'&&w.pass!==w.passes-1)return false;
+		}
 		return !w.gears&&!w.step&&(w.stage==='wipe'&&w.power===0||w.stage==='review'&&w.power===1&&!w.mask.includes('0'));
 	}
 	if(rig(w.id)==='watch'){
 		if(w.gears<0||w.gears>7||[1,2,4].filter(i=>w.gears&i).length!==w.step)return false;
 	}else if(w.gears)return false;
 	if(rig(w.id)==='lamp'&&w.step!==0&&(w.step!==n||!circuit(w).every(Boolean)))return false;
+	if(w.stage==='test')return w.step===n&&w.power===1&&!w.mask.includes('0')&&
+		Number.isInteger(w.duration)&&w.duration>=500&&w.duration<=4000&&
+		Number.isInteger(w.tested)&&w.tested>=0&&w.tested<w.duration;
 	return w.step<=n&&w.power===w.step/n&&!w.mask.includes('0')&&w.stage===(w.step===n?'review':'fix');
 }
 function migrate(previous,at){
@@ -3519,7 +3603,7 @@ function migrate(previous,at){
 		}
 		if(w){
 			if(!['wipe','fix','review'].includes(w.stage)||!startWork(s,w.id,w.stage==='wipe'?'care':'fix',at))return null;
-			if(w.stage==='wipe')s.work.mask=w.mask;
+			if(w.stage==='wipe'){s.work.mask=w.mask;s.work.passes=1}
 			if(w.stage==='review'){
 				const job=WORKSHOP[w.id];
 				Object.assign(s.work,{stage:'review',power:1,step:job.targets.length,
@@ -3710,7 +3794,7 @@ class PortAudio{
 		if(this.app.paused)return;
 		if(buzz)this.buzz(buzz);
 		const ctx=this.ctx;if(!ctx||!this.app.settings.sound||ctx.state==='closed')return;
-		if(name!=='rub'&&name!=='ratchet')this.app.log('sound',name);
+		if(name!=='rub'&&name!=='ratchet'&&name!=='buff')this.app.log('sound',name);
 		const when=ctx.currentTime;
 		let output=this.master;
 		if(name==='show'){
@@ -3801,6 +3885,8 @@ class PortAudio{
 				tone(1396,.13,.11,0,880);hiss(2940,.13,.203);tone(338,.132,.163,.044,153);tone(1882,.32,.053,.065);break;
 			case 'ratchet':if(when-this.lastTick>.076){this.lastTick=when;hiss(2511,.053,.12);tone(615,.051,.056,0,422)}break;
 			case 'rub':if(when-this.lastRub>.078){this.lastRub=when;hiss(1022,.18,.112,.0,404);hiss(3304,.11,.031)}break;
+			case 'suds':tone(518,.146,.094,0,894);tone(774,.17,.086,.093,1285);break;
+			case 'buff':if(when-this.lastRub>.078){this.lastRub=when;hiss(1840,.15,.075,.0,3760)}break;
 			case 'dial':for(const t of [0,.16,.53,.69]){tone(471,.144,.085,t);tone(623,.144,.076,t)}break;
 			case 'sealed':hiss(3000,.6,.18,.04,495);tone(220,.264,.14,.35,308);break;
 			case 'bolt':hiss(1745,.2,.125);tone(444,.44,.148,.025,308);break;
@@ -4102,7 +4188,7 @@ void main(){
 	gl_Position=projectionMatrix*viewMatrix*wp;
 }`;
 const CARGO_FS=SURFACE_COMMON+`
-uniform float uDirty,uFlash,uMode,uStripped,uBroken,uPolish,uCavity,uGlow,uShowMask;
+uniform float uDirty,uFlash,uMode,uStripped,uBroken,uPolish,uCavity,uGlow,uShowMask,uSuds,uTest;
 uniform vec4 uWorkFrame;
 uniform sampler2D uAtlas,uDecals,uClean,uSunDepth;
 uniform mat4 uSunVP;
@@ -4172,11 +4258,23 @@ void main(){
 		base*=printColor.rgb;coat=.18;
 	}
 	float dirt=type==21.?uDirty*.29:uDirty;
+	float foam=0.,bubble=0.;
 	if(uShowMask>.5){
 		vec2 st=(gl_FragCoord.xy-uWorkFrame.xy)/uWorkFrame.zw;
 		st.y=1.-st.y;
-		float m=texture2D(uClean,clamp(st,0.,1.)).r;
-		dirt*=1.-smoothstep(.08,.86,m);
+		float m=smoothstep(.08,.86,texture2D(uClean,clamp(st,0.,1.)).r);
+		dirt*=uSuds<0.?0.:1.-m;
+		if(uSuds!=0.){
+			vec2 uv=mat2(.954,-.3,.3,.954)*st*18.;
+			vec3 salt=fract(texture2D(uNoise,(floor(uv)+.5)*.136).rgb*vec3(19.2,47.43,81.29));
+			float r=.052+.244*salt.z*salt.z;
+			vec2 d=fract(uv)-.5-(salt.xy-.5)*(.87-2.*r);
+			float edge=1.-smoothstep(.009,.058,abs(length(d)-r));
+			float shine=1.-smoothstep(.01,.06,length(d+vec2(.4,.53)*r));
+			bubble=(edge*.49+shine)*smoothstep(.08,.38,salt.z);
+			vec3 swirl=texture2D(uNoise,st*vec2(1.63,2.4)).rgb;
+			foam=(uSuds<0.?1.-m:m)*(.4+.42*smoothstep(.18,.73,swirl.b)+.12*grain);
+		}
 	}
 	if(dirt>0.){
 		float patina=smoothstep(.17,.74,gr.r*.57+fine*.34+gr.b*.21+.21*(1.-ao)+.045*N.y);
@@ -4224,6 +4322,17 @@ void main(){
 	}
 	if(type==17.)rgb=mix(rgb,vec3(1.,.702,.249)*(.85+.26*abs(N.z)),.28+uGlow*.5);
 	if(type==8.)rgb=mix(rgb,vec3(1.,.906,.625),car?.44:.97);
+	if(foam>0.){
+		vec3 suds=vec3(.44,.84,.96)*(.75+.19*facing+.17*N.y+.14*grain);
+		rgb=mix(rgb,suds,foam*.81)+vec3(.61,.76,.81)*bubble*foam;
+	}
+	if(uTest>0.){
+		vec2 uv=(gl_FragCoord.xy-uWorkFrame.xy)/uWorkFrame.zw;
+		float scan=uv.x+.14*(uv.y-.5)-mix(-.03,1.03,uTest);
+		float light=1.-smoothstep(.0,.11,abs(scan));
+		rgb+=vec3(.16,.59,.48)*light*light+vec3(.74,1.,.92)*(1.-smoothstep(.0,.008,abs(scan)));
+		rgb+=vec3(.01,.12,.08)*rim*(1.-smoothstep(.0,.05,scan));
+	}
 	rgb+=vec3(1.,.79,.263)*uFlash*(.14+.68*pow(1.-facing,1.55));
 	if(uPolish>0.){
 		float glint=1.-smoothstep(.012,.091,abs(q.x+.34*q.y-uPolish*2.0+1.));
@@ -4371,7 +4480,7 @@ class Studio{
 		this.uniforms={uPier:uniform(this.maps.pier),uDock:uniform(vec()),uNoise:uniform(this.maps.dirt),
 			uDecals:uniform(this.maps.decals||this.maps.labels),uAtlas:uniform(this.maps.labels),uStudio:uniform(0),
 			uWorkFrame:uniform(new T.Vector4()),uClean:uniform(wipe),uSunDepth:uniform(SAFE_GPU?this.maps.dirt:this.shadow.depthTexture),
-			uLow:uniform(+SAFE_GPU),uTint:uniform(vec()),
+			uLow:uniform(+SAFE_GPU),uTint:uniform(vec()),uSuds:uniform(0),uTest:uniform(0),
 			uSunVP:uniform(new T.Matrix4()),uSun:uniform(vec(-.51,.79,.60).normalize())};
 		this.back=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({vertexShader:PORT_VS,fragmentShader:PORT_FS,
 				uniforms:{...this.uniforms,uBlob:uniform(0)},transparent:true,depthWrite:false,depthTest:true}));
@@ -4638,6 +4747,7 @@ class Studio{
 		this.ribbon.position.set(0,0,.225);this.ribbon.rotation.set(0,0,0);this.ribbon.scale.setScalar(1);
 		this.ribbon.visible=s.phase!=='yard';
 		this.uniforms.uStudio.value=this.yard.visible?0:this.isPack?1:2;
+		this.uniforms.uTest.value=0;
 		if(changed){
 			this.lookX=this.lookY=this.twist=this.pitch=0;this.zoom=1;this.rag.visible=false;
 			this.anim=null;this.spinStarted=0;this.flow=null;this.zoomOverride=null;
@@ -4669,7 +4779,7 @@ class Studio{
 	setCondition(before){
 		const w=before?null:this.s.work,it=this.s.items[this.id];
 		const show=w?.stage==='review',fixed=it.clean||show&&w.mode==='fix';
-		const washed=it.care||show&&w.mode==='care';
+		const washed=it.care||w?.stage==='test'||show&&w.mode==='care';
 		for(const part of this.heroes[this.id].body.children){
 			const u=part.material.uniforms;
 			if(part.name==='winder')part.visible=w?.stage==='fix';
@@ -4689,6 +4799,7 @@ class Studio{
 	}
 	updateMask(w){
 		const tex=this.uniforms.uClean.value;
+		this.uniforms.uSuds.value=w.passes===2?(w.pass?-1:1):0;
 		for(let i=0;i<w.mask.length;i++)tex.image.data[i]=w.mask[i]==='1'?255:0;
 		tex.needsUpdate=true;this.dirty=true;
 	}
@@ -4987,7 +5098,9 @@ Object.assign(Studio.prototype,{
 		if(this.isPack||this.yard.visible)return;
 		const id=this.id,hero=this.heroes[id],state=this.s,w=state.work;
 		const moving=!this.before&&(!!state.items[id]?.clean||w?.stage==='review'&&w.mode==='fix');
-		const power=this.before?0:moving?1:w?.stage==='fix'?tool:0;
+		const testing=w?.stage==='test';
+		const power=this.before?0:moving?1:w?.stage==='fix'||testing?tool:0;
+		this.uniforms.uTest.value=testing?tool:0;
 		const t=time*.001;
 		hero.body.rotation.set(0,angle,0);hero.body.position.set(0,0,0);
 		for(const part of hero.body.children){
@@ -5125,6 +5238,7 @@ class BenchGame{
 	}
 	power(at){
 		const a=this.app,g=a.gesture,w=a.s.work;
+		if(w?.stage==='test')return this.testShare(at);
 		if(w?.stage!=='fix')return 0;
 		const active=g?.type==='fix'?g:null;
 		if(this.feedback&&this.feedback.until>at)return this.feedback.value;
@@ -5258,10 +5372,9 @@ class BenchGame{
 			a.revalue(id,before,offer(a.s,id,a.quoteChannel).price,tr("broken"));
 			return true;
 		}
-		if(w.stage==='review'){
-			a.audio.sound(id==='diver'?'sealed':ITEMS[id].tool,26);
-			if(id==='camera')a.cameraFlashUntil=a.time()+208;
-			a.review();return true;
+		if(w.stage==='test'){
+			a.audio.sound('locked',16);
+			a.log('event','work.test',id);a.go('work',id,false);return true;
 		}
 		if(success){
 			a.audio.sound('locked',16);
@@ -5273,6 +5386,41 @@ class BenchGame{
 		}
 		a.ui.route(false);a.persist();
 		return true;
+	}
+	startTest(pointer){
+		const a=this.app,w=a.s.work;
+		if(a.gesture||a.modal||a.paused||a.crossing||w?.stage!=='test')return;
+		a.touch();
+		a.gesture={type:'test',pointer,job:w,began:a.now(),chime:Math.floor(3*w.tested/w.duration)};
+		if(pointer!=='key')try{a.st.canvas.setPointerCapture(pointer)}catch{}
+		a.audio.sound('tick',8);a.log('input','test.start',w.id);
+	}
+	testShare(at){
+		const a=this.app,w=a.s.work,g=a.gesture;
+		if(w?.stage!=='test')return 0;
+		const extra=g?.type==='test'&&g.job===w?Math.max(0,at-g.began):0;
+		return clamp((w.tested+extra)/w.duration);
+	}
+	runTest(at,release=false){
+		const a=this.app,g=a.gesture,w=a.s.work;
+		if(g?.type!=='test'||g.job!==w||w?.stage!=='test')return;
+		const share=this.testShare(at);
+		if(!release&&share<1){
+			const chime=Math.floor(3*share);
+			if(chime>g.chime){a.audio.sound('note'+chime,8);g.chime=chime}
+			a.st.dirty=true;return;
+		}
+		a.cancelGesture(false);a.touch();
+		const start=Math.max(w.anchor,g.began);
+		testWork(a.s,start,start+at-g.began);
+		if(w.stage==='review'){
+			a.guide.remember('testRun');
+			a.audio.sound(w.id==='diver'?'sealed':ITEMS[w.id].tool,26);
+			if(w.id==='camera'&&!a.reduced)a.cameraFlashUntil=a.time()+208;
+			a.review();
+		}else{
+			a.persist();a.ui.tick(at);
+		}
 	}
 	hint(explicit=false){
 		const a=this.app,w=a.s.work;
@@ -5750,8 +5898,8 @@ class Effects{
 	}
 	burst(kind,x,y){
 		const t=this.app.time(),rare=kind==='rare'||kind==='win';
-		const coin=kind==='sold',dust=kind==='dust';
-		const count=this.app.reduced?3:dust?7:coin?9:rare?54:15;
+		const coin=kind==='sold',dust=['dust','soap','buff'].includes(kind);
+		const count=this.app.reduced?3:kind==='buff'?4:dust?7:coin?9:rare?54:15;
 		for(let i=0;i<count;i++){
 			const a=this.rnd()*TAU,r=(.36+this.rnd()*.69)*(rare?222:dust?48:122);
 			this.particles.push({kind,x,y,start:t+i*(coin?41:2),duration:coin?650:dust?330:620+this.rnd()*350,
@@ -5896,6 +6044,14 @@ class Effects{
 				c.translate(x,y);c.scale(.21+.8*Math.abs(Math.cos(v*10)),1);
 				c.fillStyle='#ffb920';c.beginPath();c.arc(0,0,10,0,TAU);c.fill();ringAt(c,0,0,8,'#fff0a1',2);
 				c.font='1000 13px NS';c.fillStyle='#a3561a';c.fillText('$',-4,5);
+			}else if(pt.kind==='soap'){
+				const r=pt.s*(.48+.38*f);
+				y-=56*v;
+				ringAt(c,x,y,r,'#c7fcff',1.25);
+				c.fillStyle='#78dfff50';c.fill();
+				c.fillStyle='#fff';c.beginPath();c.arc(x-r*.36,y-r*.39,r*.32,0,TAU);c.fill();
+			}else if(pt.kind==='buff'){
+				flare(c,x,y,pt.s*1.1*Math.sin(Math.PI*v),pt.angle>2?'#fffbd9':'#8afff6');
 			}else if(pt.kind==='dust'){
 				c.globalAlpha*=.61;c.fillStyle=pt.color;c.beginPath();c.arc(x,y,pt.s*.6*(1-v),0,TAU);c.fill();
 			}else if(pt.angle>3&&['win','rare'].includes(pt.kind)){
@@ -5980,6 +6136,16 @@ function riskText(s,id){
 	if(!percent)return icon('shield')+tr("safe_first");
 	return icon('warning')+tr("chance_break",percent);
 }
+function washPanel(w){
+	if(w.passes!==2)return '<div class="stepTitle">'+tr("wipe")+'</div>'+
+		'<div class="barRow"><span class="mint">'+icon('shield')+' '+tr("safe")+'</span><span id="percent" class="gold">0%</span></div>'+meter(0);
+	const buff=w.pass===1;
+	return '<div class="stepTitle washTask">'+(buff?tr("polish_task"):tr("scrub_task"))+'</div>'+
+		'<div class="washSteps '+(buff?'buffing':'')+'">'+
+		'<span class="'+(buff?'complete':'current')+'">'+icon(buff?'checkCircle':'drop')+tr("scrub")+'</span>'+
+		icon('next')+'<span class="'+(buff?'current':'')+'">'+icon('spark')+tr("polish")+'</span>'+
+		'<b id="percent">'+(buff?'50':'0')+'%</b></div>'+meter(buff?.5:0);
+}
 function workshopPanel(app,w){
 	const {id,stage}=w,s=app.s,job=WORKSHOP[id];
 	if(stage==='review'){
@@ -5991,13 +6157,18 @@ function workshopPanel(app,w){
 			 reviewPrices(app,w)+
 			 '<div class="duo">'+button('reject',tr("undo"),poor?'main':'')+button('accept',tr("pay",money(q.cost)),(loss?'risky':poor?'':'main')+' wide')+'</div>';
 	}
-	if(stage==='wipe')return '<div class="stepTitle">'+tr("wipe")+'</div>'+
-		 '<div class="barRow"><span class="mint">'+icon('shield')+' '+tr("safe")+'</span><span id="percent" class="gold">0%</span></div>'+meter(0);
+	if(stage==='wipe')return washPanel(w);
+	if(stage==='test'){
+		const pct=Math.floor(100*w.tested/w.duration);
+		return '<div class="barRow checkRow"><span>'+icon('checkCircle')+tr("final_check")+'</span>'+
+			'<span id="percent">'+pct+'%</span></div>'+meter(pct/100)+
+			button('testRun',icon(job.icon)+'<span>'+tr("hold_test")+'</span>','main testRun');
+	}
 	const lamp=rig(id)==='lamp';
 	const ticks=job.targets.map((_,i)=>'<i class="'+(lamp?circuit(w)[i]?'done':'':i<w.step?'done':i===w.step?'current':'')+'"></i>').join('');
 	const title='<div class="stepTitle" id="task">'+job.prompt+'</div>';
 	const buttons={
-		radio:button('tune',icon('signal')+(id==='diver'?tr("seal_it"):tr("hit")),'main'),
+		radio:button('tune',icon('signal')+'<span>'+(id==='diver'?tr("seal_it"):tr("hit"))+'</span>','main'),
 		guitar:button('melody',icon('refill')+tr("listen")),
 		lamp:button('circuit',icon('bolt')+tr("test"),'main'),
 		storm:'<button type="button" class="btn main wind" data-wind>'+icon('finger')+'<span>'+tr("hold")+'</span></button>'
@@ -6240,6 +6411,7 @@ function modalContent(app){
 		(app.collectorOpen()?textRow(icon('crown')+tr("help_sell",CFG.slots,duration(CFG.refillMs))):'')+
 		textRow(icon('van')+(app.career.number>=CFG.dispatchAt?tr("help_finish"):tr("help_pickup")))+
 		(!app.demo&&!s.auction.due&&!app.career.settled?button('practice',icon('gavel')+tr("training"),'aqua')+
+			(app.workOpen()?button('practice:work',icon('tool')+tr("train_work")):'')+
 			textRow(tr("practice_note"),'fine center'):'')+button('close',tr("got_it"),'main');
 	if(modal==='reset')return title(tr("reset_title"))+textRow(tr("reset_body"))+
 		button('new',tr("reset_confirm"),'danger')+button('close',tr("cancel"));
@@ -6330,7 +6502,7 @@ function modalContent(app){
 		const tabs=LEVELS.map(l=>btn('catalog:'+l.id,String(l.id).padStart(2,'0'),l===level?'on':'')).join('');
 		const scenes=[['auction',tr("auction")],['yard',tr("container")],...level.path.filter(key=>PACK[key]).map(key=>['unpack/'+key,PACK[key].name]),
 			...level.ids.map(i=>['item/'+i,thumb(i)+ITEMS[i].name])];
-		const replay=!app.demo&&!s.auction.due&&!app.career.settled?btn('practice','Play FTUE'):'';
+		const replay=app.demo?'':(!s.auction.due&&!app.career.settled?btn('practice','Play FTUE'):'')+btn('practice:work',tr("workshop"));
     const picked='<div class="devLot"><b>№ '+String(level.id).padStart(2,'0')+' · '+level.title+'</b>'+replay+'</div>';
     return title(tr("debug_head"))+'<div class="tabs">'+tabs+'</div>'+picked+'<div class="sandboxGrid">'+
 			scenes.map(([dest,label])=>btn('goto:'+level.id+'/'+dest,label)).join('')+'</div>'+
@@ -6447,8 +6619,12 @@ class GameUI{
 			qs('[data-act="circuit"]',this.panel)?.classList.toggle('aqua',links.every(Boolean));
 		}
 		if(s.work?.stage==='fix'&&rig(s.work.id)==='radio'){
-			const good=aligned(s.work.id,s.work.step,app.workshop.power(at));
-			qs('[data-act="tune"]',this.panel)?.classList.toggle('aqua',good&&at>=s.work.anchor);
+			const good=at>=s.work.anchor&&aligned(s.work.id,s.work.step,app.workshop.power(at));
+			const btn=qs('[data-act="tune"]',this.panel);
+			if(btn&&btn.classList.contains('aqua')!==good){
+				btn.classList.toggle('aqua',good);
+				qs('span',btn).textContent=good?plain("tap_now"):s.work.id==='diver'?plain("seal_it"):plain("hit");
+			}
 		}
 		if(app.modal==='souvenir'&&app.settings.sound){
 			const el=qs('[data-act="listen"] span',this.frame),left=app.audio.songTime();
@@ -6469,7 +6645,15 @@ class GameUI{
 			if(count&&count.textContent!==line)count.textContent=line;
 		}
 		if(bar&&s.work&&app.view.screen==='work'){
-			const f=s.work.stage==='wipe'?progress(s.work,app.mask||[]):s.work.power;
+			const testing=s.work.stage==='test';
+			const f=testing?app.workshop.testShare(at):s.work.stage==='wipe'?progress(s.work,app.mask||[]):s.work.power;
+			if(testing){
+				const held=app.gesture?.type==='test',btn=qs('.testRun',this.panel);
+				if(btn&&btn.classList.contains('aqua')!==held){
+					btn.classList.toggle('aqua',held);
+					qs('span',btn).textContent=held?plain("testing"):plain("hold_test");
+				}
+			}
 			bar.style.transform='scaleX('+f+')';qs('#percent').textContent=Math.floor(100*f)+'%';
 		}
 	}
@@ -6670,17 +6854,26 @@ class PortCareer{
 		}
 		if(!c.settled){this.bridge.finish(win);c.settled=true;this.bridge.shown()}
 	}
-	async practice(){
-		if(this.crossing||this.demo||this.s.auction.due||this.career.settled)return;
+	async practice(work=false){
+		if(this.crossing||this.demo||!work&&(this.s.auction.due||this.career.settled))return;
+		if(work&&!this.workOpen()&&!CHEATS)return;
+		const lesson=startDeal(1,Math.max(CFG.wallet,480),0,null,7);
+		if(work){
+			for(let n=0;lesson.phase==='auction'&&n<64;n++){
+				if(!bid(lesson,deal(lesson).steps[n===0?0:1],this.now()))break;
+				tick(lesson,lesson.auction.due);
+			}
+			if(!enter(lesson)||!take(lesson,'radio'))return;
+		}
 		this.crossing=true;
 		try{
 			this.cancelGesture?.();
 			this.persist();this.record=cloneState(this.recordNow());
 			if(!await this.ensureLot(7))return;
-			this.demo=true;this.lessonMode=true;this.other=null;this.offset=0;
-			this.s=startDeal(1,Math.max(CFG.wallet,480),0,null,7);
+			this.demo=true;this.lessonMode=work?'work':'auction';this.other=null;this.offset=0;
+			this.s=lesson;
 			this.career=freshCareer();this.career.guide.on=true;
-			this.resetView();this.go('auction',undefined,false);
+			this.resetView();this.go(work?'item':'auction',work?'radio':undefined,false);
 		}finally{this.crossing=false;this.loop(true)}
 	}
 	async exitDemo(){
@@ -6736,6 +6929,41 @@ class PortGuide{
 		g.paid=true;g.first=sale.id;
 		if(!a.reduced)a.fx.burst('win',a.st.width*.5,a.st.height*.42);
 	}
+	repairOffer(id,first,menu){
+		const a=this.a,s=a.s,it=s.items[id],seen=this.g.seen;
+		if(!a.workOpen()||!it||!WORKSHOP[id]||seen.repairOffer||seen['job_'+rig(id)]||it.faults)return;
+		if(first&&!it.care)return;
+		const q=service(s,id,'fix',0);
+		if(!q||q.cost>s.cash||q.net<=0)return;
+		const fee=spent(s,id);
+		let text;
+		if(menu)text=fee?tr("tip_credit",money(fee),money(q.cost)):tr("tip_direct_fix",money(q.cost));
+		else if(!it.care)text=tr("tip_try_repair",money(q.net));
+		else text=id==='radio'?tr("tip_more_radio",money(q.net)):tr("tip_more",money(q.net));
+		return {phase:first?3:0,title:tr("tip_extra"),text,button:menu?'work:fix':'try',done:'repairOffer'};
+	}
+	toolTip(w){
+		const id=w.id,key=rig(id),job=WORKSHOP[id],step=w.step;
+		if(this.g.seen['job_'+key])return null;
+		const links=key==='lamp'?circuit(w).filter(Boolean).length:0;
+		const total=job.targets.length,ready=links===total;
+		const miss=this.a.s.items[id].faults&&!this.a.workshop.feedback?.success;
+		const copy={
+			wheel:()=>step?tr("tip_wheel_next",step+1):tr("tip_wheel"),
+			phone:()=>step?tr("tip_phone_next",job.targets[step]):tr("tip_phone"),
+			camera:()=>step?tr("tip_camera_next"):tr("tip_camera"),
+			watch:()=>step?tr("tip_gear_next"):tr("tip_watch"),
+			guitar:()=>step?tr("tip_tune_next"):tr("tip_guitar"),
+			lamp:()=>ready?tr("tip_lamp_go"):links?tr("tip_lamp_next"):tr("tip_lamp"),
+			radio:()=>miss?tr("tip_radio_retry"):!step?tr("tip_radio"):step===total-1?tr("tip_radio_last"):tr("tip_radio_next"),
+			storm:()=>step?tr("tip_wind_next"):tr("tip_storm"),
+			gram:()=>step?tr("tip_gram_next"):tr("tip_gram"),
+			board:()=>step?tr("tip_board_next"):tr("tip_board")
+		};
+		const count=tr("tip_tool_count",Math.min(total,(links||step)+1),total);
+		return {phase:0,title:job.job,text:copy[key](),count,
+			motion:'tool',button:ready?'circuit':'',done:'job_'+key};
+	}
 	next(){
 		const a=this.a,g=this.g,{s,view,modal}=a,{screen,id}=view;
 		if(!g.on||a.demo&&!a.lessonMode)return null;
@@ -6749,6 +6977,7 @@ class PortGuide{
 				const q=service(s,id,'care',0);
 				if(q&&q.cost<=s.cash&&q.net>0)return act(3,tr("tip_care",money(q.cost),money(q.after-q.before)),'work:care');
 			}
+			if(modal==='try')return this.repairOffer(id,first&&!paid,true);
 			if(modal==='stock'&&a.filter==='free'&&!seen.stock&&ledger(s).free)return act(0,tr("tip_stock"),'batch','stock');
 			return null;
 		}
@@ -6801,10 +7030,15 @@ class PortGuide{
 			}
 		}
 		if(screen==='item'&&it){
-			if(id===level.clue&&!seen.clue)return {text:tr("tip_clue",level.code),done:'clue',phase:0};
+			if(id===level.clue&&!seen.clue&&!it.care&&!it.clean&&!it.broken)
+				return {text:tr("tip_clue",level.code),done:'clue',phase:0};
+			const extra=this.repairOffer(id,first&&!paid,false);
+			if(extra&&(it.care||!charm))return extra;
 			if(first&&!paid&&id===g.first){
 				const q=job&&a.workOpen()&&service(s,id,'care',0);
-				if(q&&q.cost<=s.cash&&q.net>0)return act(3,id==='radio'?tr("tip_upgrade"):tr("tip_choice"),'try');
+				if(q&&!seen.skipCare&&q.cost<=s.cash&&q.net>0)return act(3,id==='radio'?tr("tip_upgrade"):tr("tip_choice"),'try');
+				if(it.clean)return act(4,tr("tip_work_win",money(offer(s,id,0).price)),'sell');
+				if(it.broken)return act(4,tr("tip_work_broken"),'sell');
 				return act(4,a.collectorOpen()?tr("tip_take"):tr("tip_one_offer"),'sell');
 			}
 			if(charm&&!it.identified&&!it.stripped){
@@ -6815,18 +7049,22 @@ class PortGuide{
 			if(it.identified&&!seen.premium&&a.collectorOpen()&&quota(s,a.now()).left)return act(0,tr("tip_mark"),'sell','premium');
 		}
 		if(screen==='work'){
-			if(w.stage==='wipe'&&!seen.job_wipe)return {phase:first&&!paid?3:0,text:tr("tip_wipe"),motion:'wipe',done:first&&!paid?'':'job_wipe'};
-			if(w.stage==='review'&&first&&!paid){
-				const p=proceeds(s,id,0,w.mode),q=service(s,id,w.mode,0);
-				if(p.change<0)return act(3,tr("tip_reject"),'reject');
-				return act(3,w.mode==='care'?tr("tip_confirm",money(q.cost),money(p.left)):tr("tip_fix"),'accept');
+			if(w.stage==='wipe'){
+				const key=w.passes===2?'job_soap':'job_wipe';
+				if(!seen[key])return {phase:first&&!paid?3:0,motion:'wipe',done:first&&!paid?'':key,
+					text:w.passes===2?w.pass?tr("tip_polish"):tr("tip_scrub"):tr("tip_wipe")};
 			}
-			if(w.stage==='fix'&&!seen['job_'+rig(id)]){
-				const key=rig(id),ready=key==='lamp'&&circuit(w).every(Boolean);
-				const copy={wheel:tr("tip_wheel"),phone:tr("tip_phone"),camera:tr("tip_camera"),watch:tr("tip_watch"),
-					guitar:tr("tip_guitar"),lamp:ready?tr("tip_lamp_go"):tr("tip_lamp"),radio:tr("tip_radio"),storm:tr("tip_storm"),
-					gram:tr("tip_gram"),board:tr("tip_board")};
-				return {phase:0,text:copy[key],motion:'tool',button:ready?'circuit':'',done:'job_'+key};
+			if(w.stage==='review'&&(first&&!paid||w.mode==='fix'&&!seen['job_'+rig(id)])){
+				const p=proceeds(s,id,0,w.mode),q=service(s,id,w.mode,0);
+				const phase=first&&!paid?3:0,done=phase?'':'job_'+rig(id);
+				if(p.change<0)return act(phase,tr("tip_reject"),'reject',done);
+				const text=w.mode==='care'?tr("tip_confirm",money(q.cost),money(p.left)):tr("tip_fix",money(q.cost),money(p.left));
+				return act(phase,text,'accept',done);
+			}
+			if(w.stage==='fix')return this.toolTip(w);
+			if(w.stage==='test'&&!seen.testRun){
+				return {phase:0,title:tr("tip_extra"),text:id==='radio'?tr("tip_test_radio"):tr("tip_test"),
+					button:'testRun',done:'testRun'};
 			}
 		}
 		if(screen==='sell'){
@@ -6842,7 +7080,7 @@ class PortGuide{
 	refresh(reflow=false){
 		const a=this.a,ui=a.ui,card=this.card;
 		const t=this.next();this.tip=t;this.invalidate();
-		const stamp=t?[t.phase,t.text,t.token,t.button,t.motion].join('/'):'';
+		const stamp=t?[t.phase,t.text,t.token,t.button,t.motion,t.count].join('/'):'';
 		if(this.stamp!==stamp)this.began=a.time();
 		this.stamp=stamp;this.active=!!t;
 		this.el.hidden=true;this.pulse?.classList.remove('guided');this.pulse=null;
@@ -6853,10 +7091,11 @@ class PortGuide{
 		ui.frame.classList.toggle('helpMode',!!t?.done);
 		if(visible){
 			const phase=t.phase;
-			const title=phase===5?tr("tip_paid"):phase?(a.lessonMode?tr("tip_practice"):
+			const title=t.title||(phase===5?tr("tip_paid"):phase?(a.lessonMode?tr("tip_practice"):
 				[null,tr("tip_bid"),tr("tip_unpack"),tr("tip_spruce"),tr("tip_deal")][phase]):
-				a.s.work?tr("tip_bench"):t.done==='wall'?tr("tip_collection"):tr("tip_field");
-			const dots=phase?'<span class="coachDots">'+[1,2,3,4,5].map(i=>'<i class="'+(i<=phase?'lit':'')+'"></i>').join('')+'</span>':'';
+				a.s.work?tr("tip_bench"):t.done==='wall'?tr("tip_collection"):tr("tip_field"));
+			const dots=t.count?'<span class="toolCount">'+t.count+'</span>':
+				phase?'<span class="coachDots">'+[1,2,3,4,5].map(i=>'<i class="'+(i<=phase?'lit':'')+'"></i>').join('')+'</span>':'';
 			const hide=t.done||phase===5;
 			card.className=phase===5?'paid':phase?'mission':'extra';
 			card.innerHTML=avatar(3)+'<div><small>'+title+dots+'</small><b>'+t.text+'</b></div>'+
@@ -6948,8 +7187,9 @@ class PortGuide{
 		if(!point||!Number.isFinite(point.x+point.y)){hand.hidden=true;return}
 		const frame=a.ui.frame,scale=frame.clientWidth/a.st.width;
 		const x=point.x*scale,y=point.y*scale;
-		const moving=t.motion&&t.motion!=='tap'&&!t.button;
-		hand.className=(point.left||x>frame.clientWidth-48?'flip ':'')+(t.button?'onButton':'')+(moving?' moving':'');
+		const onButton=t.button||t.motion==='tool'&&['radio','storm'].includes(rig(a.s.work.id));
+		const moving=t.motion&&t.motion!=='tap'&&!onButton;
+		hand.className=(point.left||x>frame.clientWidth-48?'flip ':'')+(onButton?'onButton':'')+(moving?' moving':'');
 		hand.style.transform='translate3d('+x+'px,'+y+'px,0)';
 		hand.style.setProperty('--pin',((point.anchor||0)*scale)+'px');
 		hand.style.opacity=a.reduced?'1':moving?clamp(Math.min((1-run)*6,run*8)):1;
@@ -7084,7 +7324,7 @@ class StorageGame extends PortCareer{
 		const screen=this.view.screen;
 		let p,name;
 		if(screen==='work'){
-			const w=this.s.work;if(w.stage==='review')return;
+			const w=this.s.work;if(w.stage==='review'||w.stage==='test')return;
 			const r=this.st.workRect;
 			if(w.stage==='wipe'){
 				let pick=-1,nearest=Infinity,N=CFG.maskN;
@@ -7279,10 +7519,16 @@ class StorageGame extends PortCareer{
 	stroke(points,p){
 		const w=this.s.work,st=this.st;
 		if(!w||w.stage!=='wipe')return;
-		wipe(this.s,this.mask,points);st.updateMask(w);
+		const pass=w.pass;
+		if(!wipe(this.s,this.mask,points))return;
+		st.updateMask(w);this.guide.invalidate();this.hintMarker=null;
 		const t=this.time();
-		if(t-(this.lastDust||0)>82){
-			this.audio.sound('rub');this.fx.burst('dust',p.x,p.y);this.lastDust=t;
+		if(w.pass!==pass){
+			this.audio.sound('suds',15);this.log('event','work.polish',w.id);
+			this.ui.route(false);this.persist();this.savedAt=t;
+		}else if(t-(this.lastDust||0)>82){
+			this.audio.sound(pass?'buff':'rub');
+			this.fx.burst(pass?'buff':w.passes===2?'soap':'dust',p.x,p.y);this.lastDust=t;
 		}
 		if(t-this.savedAt>210){this.persist();this.savedAt=t}
 		if(w.stage==='review'){
@@ -7315,7 +7561,7 @@ class StorageGame extends PortCareer{
 	dispatchOpen(){return this.career.number>=CFG.dispatchAt&&canDispatch(this.s)}
 	collectorOpen(){return this.career.number>=CFG.collectorAt}
 	get quoteChannel(){return this.collectorOpen()?1:0}
-	workOpen(){return this.career.number>=CFG.workshopAt}
+	workOpen(){return this.lessonMode==='work'||this.career.number>=CFG.workshopAt}
 	chargeDelivery(channel){
 		if(this.modal!=='dispatch'||!this.dispatchOpen())return;
 		const s=this.s,before=s.cash;
@@ -7331,7 +7577,7 @@ class StorageGame extends PortCareer{
 		this.finishTween();this.st.aim();
 		return !this.busy;
 	}
-	action(raw){
+	action(raw,pressedAt){
 		if(this.gesture||this.paused||this.crossing)return;
 		const [act,arg]=raw.split(':'),s=this.s,st=this.st,screen=this.view.screen,id=this.view.id;
 		if(!this.readyForInput())return;
@@ -7349,14 +7595,18 @@ class StorageGame extends PortCareer{
 			case 'dispatch':if(this.dispatchOpen())this.popup('dispatch');break;
 			case 'deliver':this.chargeDelivery(+arg);break;
 			case 'reward':return this.bridge.claim();
-			case 'practice':return this.practice();
+			case 'practice':return this.practice(arg==='work');
 			case 'guide':this.guide.toggle();break;
 			case 'dismiss':this.guide.dismiss();break;
 			case 'coachSkip':this.guide.skip();break;
 			case 'keepsake':
 				if(this.career.album[+arg]?.ticket){this.albumId=+arg;this.popup('keepsake')}
 				break;
-			case 'close':this.popup();break;
+			case 'close':
+				if(this.modal==='try'&&this.guide.tip?.button==='work:fix'){
+					this.guide.remember('repairOffer');this.persist();
+				}
+				this.popup();break;
 			case 'code':this.typeCode(arg);break;
 			case 'keypad':this.perform('keypad');break;
 			case 'catalog':if(CHEATS){this.catalog=+arg;this.popup('sandbox')}break;
@@ -7417,18 +7667,21 @@ class StorageGame extends PortCareer{
 			case 'work':
 				if(!this.workOpen())return;
 				if(startWork(s,id,arg||'care',this.now())){
+					if(arg==='fix')this.guide.remember('repairOffer');
 					this.log('event','work.start',id+'/'+s.work.mode);this.go('work',id);this.lastAction=this.time()-CFG.hintDelay+1100;
 				}else this.ui.toast(tr("need_cash"),'coins');
 				break;
-			case 'tune':this.workshop.submit({tap:true});break;
+			case 'tune':this.workshop.submit({tap:true},pressedAt);break;
 			case 'circuit':this.workshop.submit({test:true});break;
 			case 'melody':this.workshop.listen();break;
 			case 'accept':case 'reject':{
-				const approved=act==='accept',mode=s.work?.mode,q=service(s,id,mode,this.quoteChannel);
+				const approved=act==='accept',mode=s.work?.mode,passes=s.work?.passes,q=service(s,id,mode,this.quoteChannel);
 				const before=s.cash;
 				if(finishWork(s,approved)){
 					if(approved)this.bridge.debit(mode==='care'?'cleaning':'repair',q.cost,before);
 					if(approved)this.guide.remember('job_'+(mode==='care'?'wipe':rig(id)));
+					if(mode==='care'&&approved&&passes===2)this.guide.remember('job_soap');
+					if(mode==='care'&&!approved)this.guide.remember('skipCare');
 					this.log('event',approved?'work.accept':'work.undo',id);this.go('item',id);
 					if(approved){
 						this.revalue(id,q.before,q.after,mode==='care'?tr("clean"):WORKSHOP[id].job);
@@ -7511,6 +7764,7 @@ class StorageGame extends PortCareer{
 		const t=this.time(),now=this.now(),st=this.st;
 		if(now>=this.nextTick||manual)this.syncClock();
 		if((document.hidden||this.lostContext)&&!manual)return;
+		if(this.gesture?.type==='test')this.workshop.runTest(now);
 		if(this.modal&&!this.gesture&&!manual&&!this.busy){
 			if(t>=(this.nextUI||0)){this.ui.tick(now);this.nextUI=t+170}
 			if(this.guide.active)this.guide.tick(t);
@@ -7570,7 +7824,7 @@ class StorageGame extends PortCareer{
 function controls(app){
 	const st=app.st,canvas=st.canvas,frame=app.ui.frame;
 	const locked=()=>app.paused||app.crossing||app.lostContext;
-	let pressedButton=null;
+	let pressedButton=null,pressedAt;
 	const xy=e=>{
 		const rect=canvas.getBoundingClientRect();
 		return {x:(e.clientX-rect.left)*st.width/rect.width,y:(e.clientY-rect.top)*st.height/rect.height};
@@ -7601,7 +7855,10 @@ function controls(app){
 	frame.addEventListener('pointerdown',e=>{
 		if(locked()){pressedButton=null;return}
 		app.audio.start();
-		if(e.isPrimary&&e.button===0)pressedButton=e.target.closest('button');
+		if(e.isPrimary&&e.button===0){
+			pressedButton=e.target.closest('button');
+			pressedAt=pressedButton?.dataset.act==='tune'?app.now():undefined;
+		}
 		if(e.target.closest('button'))app.touch();
 		if(e.isPrimary&&e.button===0)compare(e.target.closest('[data-compare]'),e.pointerId);
 	},{capture:true});
@@ -7613,7 +7870,7 @@ function controls(app){
 		const pressed=pressedButton;pressedButton=null;
 		if(e.detail>0&&target!==pressed){e.preventDefault();return}
 		if(!target||target.disabled||app.gesture||locked())return;
-		e.preventDefault();app.action(target.dataset.act);
+		e.preventDefault();app.action(target.dataset.act,e.detail>0&&target===pressed?pressedAt:undefined);
 	});
 	const drag=(g,dx,dy)=>{
 		if(g.id==='flaps')return Math.hypot(dx,dy)/CFG.pull;
@@ -7653,6 +7910,7 @@ function controls(app){
 			g.type='orbit';app.heroAt=-1e6;
 		}else if(screen==='work'){
 			g.type=app.s.work.stage;
+			if(g.type==='test'){app.workshop.startTest(e.pointerId);return}
 			if(g.type==='fix'&&!app.workshop.begin(g,p))return;
 		}
 		app.gesture=g;
@@ -7661,8 +7919,9 @@ function controls(app){
 		app.log('input','down',g.id||g.type);
 	};
 	canvas.addEventListener('pointerdown',press);
-	frame.addEventListener('pointerdown',e=>{if(e.target.closest('[data-wind]'))press(e)});
+	frame.addEventListener('pointerdown',e=>{if(e.target.closest('[data-wind],[data-act="testRun"]'))press(e)});
 	const move=(g,p)=>{
+		if(g.type==='test')return;
 		const dx=p.x-g.x,dy=p.y-g.y;
 		if(!dx&&!dy)return;
 		const scale=CFG.width/st.width;
@@ -7699,6 +7958,7 @@ function controls(app){
 		const g=app.gesture;
 		if(!g||g.pointer!==e.pointerId)return;
 		if(e.type==='pointercancel'||e.type==='lostpointercapture'){cancelGesture();return}
+		if(g.type==='test'){e.preventDefault();app.workshop.runTest(app.now(),true);return}
 		e.preventDefault();move(g,xy(e));app.gesture=null;app.touch();
 		try{canvas.releasePointerCapture(g.pointer)}catch{}
 		st.rag.visible=false;st.dirty=true;st.brighten('',0);
@@ -7727,6 +7987,9 @@ function controls(app){
 		app.log('input','up',g.id||g.type);
 	}
 	for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,release);
+	for(const name of ['pointerup','pointercancel'])window.addEventListener(name,e=>{
+		if(app.gesture?.type==='test')release(e);
+	});
 	document.addEventListener('keydown',e=>{
 		if(locked()||e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;
 		app.audio.start();
@@ -7743,6 +8006,9 @@ function controls(app){
 		}
 		if(app.modal)return;
 		const key=e.code,screen=app.view.screen;
+		if(app.s.work?.stage==='test'&&['Enter','Space'].includes(key)&&!e.target.closest?.('button:not([data-act="testRun"])')){
+			e.preventDefault();app.workshop.startTest('key');return;
+		}
 		if(['Enter','Space'].includes(key)&&e.target.closest?.('button:not([data-wind])'))return;
 		if(app.s.work?.stage==='review'&&['Enter','Space'].includes(key)){
 			e.preventDefault();qs('.duo .main',app.ui.panel)?.click();return;
@@ -7769,6 +8035,9 @@ function controls(app){
 	});
 	document.addEventListener('keyup',e=>{
 		if(locked())return;
+		if(app.gesture?.type==='test'&&app.gesture.pointer==='key'&&['Space','Enter','Digit1','Digit2','Digit3','Digit4'].includes(e.code)){
+			e.preventDefault();app.workshop.runTest(app.now(),true);return;
+		}
 		if(app.workshop.keyBegan)app.workshop.keyboard(e.code,true);
 		if(['KeyC','Space','Enter'].includes(e.code)&&app.gesture?.pointer==='key')cancelGesture();
 	});
@@ -7798,6 +8067,7 @@ Object.assign(StorageGame.prototype,{
 		else if(screen==='work'){
 			if(s.work.stage==='review')this.action(index===1?'accept':'reject');
 			else if(s.work.stage==='fix')this.workshop.keyboard('Digit'+index);
+			else if(s.work.stage==='test')this.workshop.startTest('key');
 			else{
 				const r=st.workRect;
 				const i=this.mask.findIndex((v,i)=>v&&s.work.mask[i]==='0');
@@ -7821,6 +8091,7 @@ Object.assign(StorageGame.prototype,{
 	fromHash(){
 		const hash=location.hash.slice(1);
 		if(hash==='unlock')return this.unlock(true,true);
+		if(hash==='workshop')return this.practice(true);
 		if(hash)return this.goto(hash);
 		if(this.demo)return this.exitDemo();
 	},
@@ -7838,7 +8109,7 @@ Object.assign(StorageGame.prototype,{
 		const ids=level.ids,paths=level.path,sea=level.id===8;
 		const featured=ids.find(i=>MARKS[i]&&WORKSHOP[i])||ids.find(i=>MARKS[i]),intro=ids.find(i=>WORKSHOP[i]);
 		const modals=['lots','code','menu','help','reset','stock','batch','pick','order','receipt','ledger','sandbox','souvenir'];
-		const names=['auction','lost','won','yard','unpack','item','sell','work','fix','review','end','try','stop',
+		const names=['auction','lost','won','yard','unpack','item','sell','work','buff','fix','test','review','end','try','stop',
 			'story','mark','broken','risk','full','washed','polish',...modals];
 		if(screen==='unlock')return this.unlock(true,true);
 		if(!names.includes(screen)||screen==='code'&&!level.code)return false;
@@ -7876,7 +8147,7 @@ Object.assign(StorageGame.prototype,{
 			for(const dep of PATHS[id])remove(dep);
 			const n=clamp(parseInt(step)||0,0,PACK[id].steps.length-1);
 			for(const t of PACK[id].steps.slice(0,n))handle(s,id,t,level.code);
-		}else if(['try','item','sell','work','fix','review','stop','story','mark','broken','risk','full','washed','polish'].includes(screen)){
+		}else if(['try','item','sell','work','buff','fix','test','review','stop','story','mark','broken','risk','full','washed','polish'].includes(screen)){
 			if(!ids.includes(id))id=intro;
 			if(screen==='mark'&&!own(MARKS,id))id=featured;
 			if(!ITEMS[id].tool&&!['item','sell','story','full','mark'].includes(screen))id=intro;
@@ -7891,21 +8162,24 @@ Object.assign(StorageGame.prototype,{
 				if(id==='storm')this.st.pitch=-Math.PI/2-POSE[id][1];
 				else if(id!=='guitar')this.st.twist=Math.PI-(POSE[id]?.[0]??-.316);
 				this.checkMark(id==='guitar'?this.st.signature().lens:null);this.finishTween();this.loop(true);return true;
-			}else if(['work','fix','risk','review','stop','washed','polish'].includes(screen)){
-				const care=['work','stop','washed','polish'].includes(screen);
+			}else if(['work','buff','fix','test','risk','review','stop','washed','polish'].includes(screen)){
+				const care=['work','buff','stop','washed','polish'].includes(screen);
 				startWork(s,id,care?'care':'fix',now);
 				if(screen==='risk')s.items[id].faults=Number(step)===2?2:1;
-				if(screen==='washed'||screen==='polish'){
-					const ps=[];for(let i=0;i<11;i++)for(let j=0;j<11;j++)ps.push([i/10,j/10]);
-					wipe(s,new Uint8Array(CFG.maskN**2).fill(1),ps);
+				if(screen==='washed'||screen==='polish'||screen==='buff'){
+					const ps=[];for(let i=0;i<=16;i++)for(let j=0;j<=16;j++)ps.push([i/16,j/16]);
+					const mask=new Uint8Array(CFG.maskN**2).fill(1);
+					const passes=screen==='buff'?1:s.work.passes;
+					for(let i=0;i<passes;i++)wipe(s,mask,ps);
 					if(screen==='washed')finishWork(s,true);
 				}else if(!care){
 					const w=s.work,n=WORKSHOP[id].targets.length;
-					w.step=screen==='review'?n:screen==='fix'&&rig(id)!=='lamp'?clamp(parseInt(step)||0,0,n-1):0;
+					w.step=screen==='review'||screen==='test'?n:screen==='fix'&&rig(id)!=='lamp'?clamp(parseInt(step)||0,0,n-1):0;
 					w.power=w.step/n;
 					if(rig(id)==='watch')w.gears=(1<<w.step)-1;
 					if(w.power===1){
-						w.stage='review';
+						w.stage=screen;
+						if(screen==='test')Object.assign(w,{tested:0,duration:CFG.testMs});
 						if(rig(id)==='lamp')w.tiles=WORKSHOP[id].targets.slice();
 					}
 				}
